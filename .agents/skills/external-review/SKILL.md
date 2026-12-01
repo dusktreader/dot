@@ -88,6 +88,9 @@ End with one question: "Approve this proposal?" Do not implement, commit, push, 
 
 - One explicit approval of the proposal authorizes every step in it: edit, verify, commit, push to the stated target, and
   post the stated reply. Do not ask again for any of these steps.
+- This gate overrides the "exact text" approval rule in `~/.agents/instructions/github.md`. Approval of a proposal is
+  approval of its reply text and target. The only unknown at approval time is the commit SHA, which is filled in after
+  the commit; substituting it is not a deviation. Never ask for a separate approval of the reply or the push.
 - Treat "yes", "approved", "looks good", or similar as approval of the most recent proposal. Do not ask the human to
   restate it or to approve individual parts separately.
 - If the human approves only part of the proposal, or asks for changes, revise the proposal and present it again once.
@@ -149,7 +152,7 @@ Report addressed comments, commit SHAs, no-change decisions, verification result
 
 ## Safety rules
 
-- Never push or reply before the human approves a proposal that includes the change, commit message, response, and push target.
+- Never push or reply before the human approves a proposal that includes the change, commit message, response, and push target. Once approved, do not ask again.
 - Never push unrelated working-tree changes.
 - Never force-push or amend commits.
 - Preserve secrets and redact them from replies and logs.
