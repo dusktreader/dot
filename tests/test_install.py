@@ -28,7 +28,9 @@ def sudoers_tree(tmp_path: Path):
     etc = tmp_path / "etc"
     include_dir = etc / "sudoers.d"
     etc.mkdir()
-    (etc / "sudoers").write_text("Defaults env_reset\n")
+    sudoers = etc / "sudoers"
+    sudoers.write_text("Defaults env_reset\n")
+    os.chmod(sudoers, 0o600)
     module = load_configurator()
     real_chown = module.os.chown
 
@@ -124,7 +126,7 @@ def test_sudoers_check_does_not_modify_fixture(sudoers_tree):
 def test_sudoers_check_succeeds_for_active_configuration(sudoers_tree):
     module, sudoers, include_dir = sudoers_tree
     sudoers.write_text("Defaults env_reset\n#includedir /etc/sudoers.d\n")
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_text("ada.lovelace ALL=(ALL) NOPASSWD: ALL\n")
     os.chmod(managed, 0o440)
@@ -154,7 +156,7 @@ def test_sudoers_linux_creates_include_and_exact_managed_rule(sudoers_tree):
 def test_sudoers_darwin_accepts_private_etc_include_and_keeps_unrelated_dropins(sudoers_tree):
     module, sudoers, include_dir = sudoers_tree
     sudoers.write_text("Defaults env_reset\n#includedir /etc/sudoers.d # macOS\n")
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     unrelated = include_dir / "10-other"
     unrelated.write_bytes(b"other bytes\r\n")
     with patch.object(module.platform, "system", return_value="Darwin"), patch.object(
@@ -230,7 +232,7 @@ def test_sudoers_invalid_existing_config_is_rejected_before_writing(sudoers_tree
 
 def test_sudoers_candidate_validation_failure_restores_files(sudoers_tree):
     module, sudoers, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_text("previous\n")
     os.chmod(managed, 0o440)
@@ -244,7 +246,7 @@ def test_sudoers_candidate_validation_failure_restores_files(sudoers_tree):
 
 def test_sudoers_final_validation_failure_restores_files(sudoers_tree):
     module, sudoers, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_text("previous\n")
     os.chmod(managed, 0o440)
@@ -287,7 +289,7 @@ def test_sudoers_unsafe_paths_are_rejected(sudoers_tree):
 
 def test_sudoers_unsafe_managed_drop_in_symlink_is_rejected(sudoers_tree):
     module, _, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     (include_dir / "90-dotfiles").symlink_to(Path("/tmp"))
     assert module.main([]) != 0
 
@@ -305,7 +307,7 @@ def test_sudoers_sudo_failure_is_noninteractive_and_clear(sudoers_tree, capsys):
 
 def test_failed_final_validation_restores_managed_file(sudoers_tree):
     module, _, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_text("old rule\n")
     os.chmod(managed, 0o440)
@@ -360,7 +362,7 @@ def test_sudoers_missing_sudo_is_clear(sudoers_tree, capsys):
 def test_sudoers_check_accepts_active_include_forms(sudoers_tree, include):
     module, sudoers, include_dir = sudoers_tree
     sudoers.write_text(f"Defaults env_reset\n{include}\n")
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_text("ada.lovelace ALL=(ALL) NOPASSWD: ALL\n")
     os.chmod(managed, 0o440)
@@ -415,7 +417,7 @@ def test_sudoers_complete_candidate_contains_staged_rule(sudoers_tree):
 
 def test_sudoers_final_failure_restores_managed_metadata_and_cleans_candidates(sudoers_tree):
     module, _, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_bytes(b"old rule\n")
     os.chmod(managed, 0o640)
@@ -433,7 +435,7 @@ def test_sudoers_final_failure_restores_managed_metadata_and_cleans_candidates(s
 
 def test_sudoers_candidate_filesystem_failure_is_clear_and_clean(sudoers_tree, capsys):
     module, _, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     with patch.object(module.tempfile, "mkstemp", side_effect=PermissionError("denied")):
         assert module.main([]) != 0
     assert "temporary file" in capsys.readouterr().err
@@ -442,7 +444,7 @@ def test_sudoers_candidate_filesystem_failure_is_clear_and_clean(sudoers_tree, c
 
 def test_sudoers_candidate_write_failure_is_clear_and_clean(sudoers_tree, capsys):
     module, _, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     with patch.object(module, "write_file", side_effect=PermissionError("denied")):
         assert module.main([]) != 0
     error = capsys.readouterr().err
@@ -473,7 +475,7 @@ def test_sudoers_created_include_is_removed_after_transaction_failure(sudoers_tr
 
 def test_sudoers_read_failure_is_clear(sudoers_tree, capsys):
     module, sudoers, _ = sudoers_tree
-    module.INCLUDE_DIR.mkdir()
+    module.INCLUDE_DIR.mkdir(mode=0o755)
     with patch.object(module.Path, "read_bytes", side_effect=PermissionError("blocked")):
         assert module.main(["--check"]) != 0
     assert "could not read sudoers file" in capsys.readouterr().err
@@ -499,7 +501,7 @@ def test_sudoers_rejects_unsafe_main_file_and_managed_mode(sudoers_tree):
 
     sudoers.unlink()
     sudoers.write_bytes(b"Defaults env_reset\n")
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_bytes(b"old\n")
     os.chmod(managed, 0o660)
@@ -512,7 +514,7 @@ def test_sudoers_rejects_real_unsafe_modes_for_main_include_and_managed(sudoers_
     assert module.main([]) != 0
 
     os.chmod(sudoers, 0o600)
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     os.chmod(include_dir, 0o777)
     assert module.main([]) != 0
 
@@ -632,7 +634,7 @@ def test_sudoers_rejects_nonregular_required_paths(sudoers_tree, target):
         sudoers.unlink()
         os.mkfifo(sudoers)
     else:
-        include_dir.mkdir()
+        include_dir.mkdir(mode=0o755)
         if target == "include":
             include_dir.rmdir()
             os.mkfifo(include_dir)
@@ -643,7 +645,7 @@ def test_sudoers_rejects_nonregular_required_paths(sudoers_tree, target):
 
 def test_sudoers_replacement_failure_cleans_candidates_and_preserves_files(sudoers_tree):
     module, sudoers, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_bytes(b"old\n")
     os.chmod(managed, 0o440)
@@ -667,7 +669,7 @@ def test_sudoers_replacement_failure_cleans_candidates_and_preserves_files(sudoe
 
 def test_sudoers_managed_replacement_failure_restores_main_and_cleans_candidates(sudoers_tree):
     module, sudoers, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_bytes(b"old\n")
     os.chmod(managed, 0o440)
@@ -693,7 +695,7 @@ def test_sudoers_managed_replacement_failure_restores_main_and_cleans_candidates
 
 def test_sudoers_restoration_failure_reports_primary_error_and_cleans_candidates(sudoers_tree, capsys):
     module, sudoers, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     managed = include_dir / "90-dotfiles"
     managed.write_bytes(b"old\n")
     os.chmod(managed, 0o440)
@@ -720,7 +722,7 @@ def test_sudoers_restoration_failure_reports_primary_error_and_cleans_candidates
 
 def test_sudoers_atomic_replacement_arguments_and_main_metadata(sudoers_tree):
     module, sudoers, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     before = sudoers.stat()
     calls = []
     real_replace = module.os.replace
@@ -769,7 +771,7 @@ def test_sudoers_post_creation_failure_removes_empty_include_directory(sudoers_t
 
 def test_sudoers_cleanup_failure_is_reported_without_masking_primary_error(sudoers_tree, capsys):
     module, _, include_dir = sudoers_tree
-    include_dir.mkdir()
+    include_dir.mkdir(mode=0o755)
     with patch.object(module, "write_file", side_effect=PermissionError("candidate blocked")), patch.object(
         module, "remove_tree_best_effort", return_value="candidate directory: cleanup blocked"
     ):

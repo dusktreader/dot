@@ -206,7 +206,7 @@ tools:
   - name: litellm
     check: "command -v litellm"
     scripts:
-      generic: "uv tool install --upgrade --force 'litellm[proxy]==1.104.0'"
+      generic: "uv tool install --upgrade --force 'litellm[proxy]==1.111.1'"
   - name: 1password-cli
     check: "command -v op"
     scripts:

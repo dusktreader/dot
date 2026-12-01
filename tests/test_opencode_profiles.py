@@ -48,7 +48,7 @@ def test_personal_profile_has_aliases_and_only_personal_zen_fallback() -> None:
 def test_personal_overlay_uses_responses_transport_for_gpt_5_6() -> None:
     overlay = json.loads((ROOT / ".config/opencode/profiles/personal.json").read_text())
     assert overlay["provider"]["personal"]["npm"] == "@ai-sdk/openai"
-    assert overlay["provider"]["personal"]["models"]["standard-terra"]["name"] == "Standard · GPT-5.6 Terra"
+    assert overlay["provider"]["personal"]["models"]["standard-terra"]["name"] == "Standard · GPT 5.6 Terra"
     assert overlay["compaction"] == {"auto": True, "reserved": 50000}
 
 

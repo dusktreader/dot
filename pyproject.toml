@@ -64,6 +64,9 @@ addopts = [
 line-length = 120
 src = ["src/dot_tools", "tests"]
 
+[tool.ty.src]
+include = ["src", "tests"]
+
 [tool.rumdl.MD013]
 line-length = 120
 
